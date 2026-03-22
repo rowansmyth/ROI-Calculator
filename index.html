@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Property ROI Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #222635;
+      --border: #2e3347;
+      --accent: #6c63ff;
+      --accent2: #00d4aa;
+      --danger: #ff6b6b;
+      --warn: #ffa94d;
+      --text: #e8eaf0;
+      --muted: #7b82a0;
+      --radius: 14px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #fff 30%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: 0.5rem;
+      font-size: 1rem;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 700px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .full-width { grid-column: 1 / -1; }
+
+    /* Inputs */
+    .field { margin-bottom: 1.1rem; }
+
+    .field label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+      font-weight: 500;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap .prefix {
+      position: absolute;
+      left: 0.85rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+      pointer-events: none;
+    }
+
+    .input-wrap .suffix {
+      position: absolute;
+      right: 0.85rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+      pointer-events: none;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      padding: 0.65rem 2.2rem 0.65rem 1.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
+    }
+
+    /* Metrics */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 480px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+
+    .metric {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.35rem;
+    }
+
+    .metric-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .metric-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    .positive { color: var(--accent2); }
+    .negative { color: var(--danger); }
+    .neutral  { color: var(--warn); }
+
+    /* Verdict */
+    .verdict-box {
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+
+    .verdict-icon {
+      font-size: 2rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .verdict-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .verdict-text {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .verdict-good    { background: rgba(0,212,170,0.08); border: 1px solid rgba(0,212,170,0.25); }
+    .verdict-ok      { background: rgba(255,169,77,0.08);  border: 1px solid rgba(255,169,77,0.25); }
+    .verdict-bad     { background: rgba(255,107,107,0.08); border: 1px solid rgba(255,107,107,0.25); }
+    .verdict-good .verdict-title { color: var(--accent2); }
+    .verdict-ok   .verdict-title { color: var(--warn); }
+    .verdict-bad  .verdict-title { color: var(--danger); }
+
+    /* Chart */
+    .chart-area {
+      margin-top: 1rem;
+      position: relative;
+    }
+
+    canvas#barChart {
+      width: 100% !important;
+      height: 220px !important;
+    }
+
+    .legend {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Divider */
+    hr { border: none; border-top: 1px solid var(--border); margin: 1.25rem 0; }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Property ROI Calculator</h1>
+  <p>Analyze your real estate investment in seconds</p>
+</header>
+
+<div class="container">
+
+  <!-- INPUTS -->
+  <div class="card">
+    <div class="card-title">Property Details</div>
+
+    <div class="field">
+      <label>Purchase Price</label>
+      <div class="input-wrap">
+        <span class="prefix">$</span>
+        <input type="number" id="purchasePrice" value="350000" min="0" step="1000" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Down Payment</label>
+      <div class="input-wrap">
+        <span class="prefix">$</span>
+        <input type="number" id="downPayment" value="70000" min="0" step="1000" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Annual Appreciation Rate</label>
+      <div class="input-wrap">
+        <input type="number" id="appreciationRate" value="3" min="0" max="30" step="0.1" style="padding-left:0.85rem" />
+        <span class="suffix">%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Income &amp; Expenses</div>
+
+    <div class="field">
+      <label>Monthly Rent Income</label>
+      <div class="input-wrap">
+        <span class="prefix">$</span>
+        <input type="number" id="monthlyRent" value="2200" min="0" step="50" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Monthly Expenses (mortgage, tax, insurance, repairs…)</label>
+      <div class="input-wrap">
+        <span class="prefix">$</span>
+        <input type="number" id="monthlyExpenses" value="1600" min="0" step="50" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Vacancy Rate</label>
+      <div class="input-wrap">
+        <input type="number" id="vacancyRate" value="5" min="0" max="100" step="0.5" style="padding-left:0.85rem" />
+        <span class="suffix">%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card full-width">
+    <div class="card-title">Investment Analysis</div>
+
+    <div class="metrics-grid">
+      <div class="metric">
+        <div class="metric-label">Monthly Cash Flow</div>
+        <div class="metric-value" id="cashFlow">—</div>
+        <div class="metric-sub">After vacancy &amp; expenses</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Cap Rate</div>
+        <div class="metric-value" id="capRate">—</div>
+        <div class="metric-sub">Net operating income / purchase price</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Cash-on-Cash Return</div>
+        <div class="metric-value" id="cocReturn">—</div>
+        <div class="metric-sub">Annual cash flow / down payment</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Break-Even Year</div>
+        <div class="metric-value" id="breakEven">—</div>
+        <div class="metric-sub">Down payment recovered via cash flow</div>
+      </div>
+    </div>
+
+    <div id="verdict" class="verdict-box verdict-ok" style="margin-top:1.25rem">
+      <div class="verdict-icon">⏳</div>
+      <div>
+        <div class="verdict-title">Enter your numbers above</div>
+        <div class="verdict-text">The verdict will appear once all fields are filled.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHART -->
+  <div class="card full-width">
+    <div class="card-title">Monthly Income vs. Expenses Breakdown</div>
+    <div class="chart-area">
+      <canvas id="barChart"></canvas>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#6c63ff"></div>Effective Rent Income</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#00d4aa"></div>Net Cash Flow</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ff6b6b"></div>Total Expenses</div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Built for portfolio demonstration · Not financial advice</footer>
+
+<script>
+  const ids = ['purchasePrice','downPayment','monthlyRent','monthlyExpenses','appreciationRate','vacancyRate'];
+  const get = id => parseFloat(document.getElementById(id).value) || 0;
+
+  function fmt(n, prefix='$') {
+    const abs = Math.abs(n);
+    const s = abs >= 1000 ? prefix + abs.toLocaleString('en-US', {maximumFractionDigits:0}) : prefix + abs.toFixed(0);
+    return n < 0 ? '-' + s : s;
+  }
+
+  function fmtPct(n) { return n.toFixed(2) + '%'; }
+
+  /* ── Canvas bar chart (no library) ── */
+  const canvas = document.getElementById('barChart');
+  const ctx    = canvas.getContext('2d');
+
+  function drawChart(income, expenses, cashFlow) {
+    const dpr = window.devicePixelRatio || 1;
+    const W   = canvas.parentElement.clientWidth;
+    const H   = 220;
+    canvas.width  = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width  = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, W, H);
+
+    const bars = [
+      { label: 'Rent Income',  value: income,    color: '#6c63ff' },
+      { label: 'Net Cash Flow', value: cashFlow,  color: cashFlow >= 0 ? '#00d4aa' : '#ff6b6b' },
+      { label: 'Expenses',     value: expenses,   color: '#ff6b6b' },
+    ];
+
+    const maxVal = Math.max(...bars.map(b => Math.abs(b.value)), 1);
+    const padL = 12, padR = 12, padT = 20, padB = 36;
+    const chartW = W - padL - padR;
+    const chartH = H - padT - padB;
+    const bw     = Math.min(64, chartW / bars.length * 0.45);
+    const gap    = chartW / bars.length;
+
+    /* baseline */
+    ctx.strokeStyle = '#2e3347';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT + chartH);
+    ctx.lineTo(W - padR, padT + chartH);
+    ctx.stroke();
+
+    bars.forEach((bar, i) => {
+      const x    = padL + gap * i + gap / 2 - bw / 2;
+      const norm = Math.abs(bar.value) / maxVal;
+      const bh   = Math.max(norm * chartH, 2);
+      const y    = padT + chartH - bh;
+
+      /* bar gradient */
+      const grad = ctx.createLinearGradient(0, y, 0, y + bh);
+      grad.addColorStop(0, bar.color);
+      grad.addColorStop(1, bar.color + '55');
+      ctx.fillStyle = grad;
+
+      const r = 6;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + bw - r, y);
+      ctx.quadraticCurveTo(x + bw, y, x + bw, y + r);
+      ctx.lineTo(x + bw, y + bh);
+      ctx.lineTo(x, y + bh);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      ctx.fill();
+
+      /* value label */
+      ctx.fillStyle = '#e8eaf0';
+      ctx.font = `bold ${Math.min(13, bw * 0.22 + 8)}px Segoe UI, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText((bar.value >= 0 ? '$' : '-$') + Math.abs(bar.value).toLocaleString('en-US', {maximumFractionDigits:0}), x + bw / 2, y - 6);
+
+      /* x label */
+      ctx.fillStyle = '#7b82a0';
+      ctx.font = `${Math.min(12, bw * 0.18 + 7)}px Segoe UI, system-ui, sans-serif`;
+      ctx.fillText(bar.label, x + bw / 2, H - padB + 18);
+    });
+  }
+
+  function calculate() {
+    const purchase    = get('purchasePrice');
+    const down        = get('downPayment');
+    const rent        = get('monthlyRent');
+    const expenses    = get('monthlyExpenses');
+    const appreciation= get('appreciationRate') / 100;
+    const vacancy     = get('vacancyRate') / 100;
+
+    const effectiveRent  = rent * (1 - vacancy);
+    const monthlyCF      = effectiveRent - expenses;
+    const annualCF       = monthlyCF * 12;
+    const annualNOI      = (rent - expenses) * 12; // cap rate uses gross rent, not vacancy-adjusted
+    const capRate        = purchase > 0 ? (annualNOI / purchase) * 100 : 0;
+    const cocReturn      = down > 0 ? (annualCF / down) * 100 : 0;
+
+    /* break-even: year when cumulative cash flow + appreciation >= down payment */
+    let breakEvenYr = '—';
+    if (down > 0) {
+      let equity = 0;
+      let propVal = purchase;
+      for (let yr = 1; yr <= 50; yr++) {
+        equity  += annualCF;
+        propVal *= (1 + appreciation);
+        const appreciated = propVal - purchase;
+        if (equity + appreciated >= down) { breakEvenYr = yr + (yr === 1 ? ' yr' : ' yrs'); break; }
+      }
+      if (breakEvenYr === '—') breakEvenYr = '50+ yrs';
+    }
+
+    /* update metrics */
+    const cfEl = document.getElementById('cashFlow');
+    cfEl.textContent = (monthlyCF >= 0 ? '' : '-') + '$' + Math.abs(monthlyCF).toLocaleString('en-US', {maximumFractionDigits:0});
+    cfEl.className = 'metric-value ' + (monthlyCF > 0 ? 'positive' : monthlyCF < 0 ? 'negative' : '');
+
+    const capEl = document.getElementById('capRate');
+    capEl.textContent = fmtPct(capRate);
+    capEl.className = 'metric-value ' + (capRate >= 6 ? 'positive' : capRate >= 4 ? 'neutral' : 'negative');
+
+    const cocEl = document.getElementById('cocReturn');
+    cocEl.textContent = fmtPct(cocReturn);
+    cocEl.className = 'metric-value ' + (cocReturn >= 8 ? 'positive' : cocReturn >= 4 ? 'neutral' : 'negative');
+
+    document.getElementById('breakEven').textContent = breakEvenYr;
+
+    /* verdict */
+    const verdict = document.getElementById('verdict');
+    let icon, cls, title, text;
+    const score = (monthlyCF > 0 ? 1 : 0) + (capRate >= 6 ? 1 : 0) + (cocReturn >= 8 ? 1 : 0);
+
+    if (score === 3) {
+      icon = '🏆'; cls = 'verdict-good';
+      title = 'Excellent Investment';
+      text = `Positive cash flow of ${fmt(monthlyCF)}/mo, a cap rate of ${fmtPct(capRate)}, and a cash-on-cash return of ${fmtPct(cocReturn)} make this a strong opportunity. Breaking even around ${breakEvenYr}.`;
+    } else if (score === 2) {
+      icon = '✅'; cls = 'verdict-good';
+      title = 'Solid Investment';
+      text = `This property looks promising with ${fmtPct(capRate)} cap rate and ${fmtPct(cocReturn)} cash-on-cash return. ${monthlyCF >= 0 ? 'Cash flow is positive.' : 'Consider negotiating to improve cash flow.'} Break-even around ${breakEvenYr}.`;
+    } else if (score === 1) {
+      icon = '⚠️'; cls = 'verdict-ok';
+      title = 'Marginal Investment';
+      text = `Returns are below typical benchmarks (6%+ cap rate, 8%+ CoC). ${monthlyCF < 0 ? `Negative cash flow of ${fmt(monthlyCF)}/mo means you'll top up monthly.` : ''} Review expenses or negotiate a lower price before proceeding.`;
+    } else {
+      icon = '❌'; cls = 'verdict-bad';
+      title = 'Poor Investment';
+      text = `Negative or negligible returns across all key metrics. Cash flow of ${fmt(monthlyCF)}/mo, cap rate ${fmtPct(capRate)}, and CoC ${fmtPct(cocReturn)} suggest this deal doesn't pencil out. Look for a lower price or higher rent potential.`;
+    }
+
+    verdict.className = 'verdict-box ' + cls;
+    verdict.innerHTML = `<div class="verdict-icon">${icon}</div><div><div class="verdict-title">${title}</div><div class="verdict-text">${text}</div></div>`;
+
+    /* chart */
+    drawChart(effectiveRent, expenses, monthlyCF);
+  }
+
+  ids.forEach(id => document.getElementById(id).addEventListener('input', calculate));
+  window.addEventListener('resize', calculate);
+  calculate();
+</script>
+</body>
+</html>
